@@ -1,0 +1,727 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="Explore 195 countries with interactive maps, flags, geography, history and government information.">
+<title>Atlas | World Explorer</title>
+<link rel="icon" href="https://cdn.jsdelivr.net/gh/twitter/twemoji@latest/assets/svg/1f30d.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+--bg:#080d18;
+--panel:#101827;
+--panel2:#151f30;
+--border:#243147;
+--text:#f1f5fb;
+--muted:#8c9bb0;
+--blue:#4d9cff;
+--blue2:#2563eb;
+--green:#39d98a;
+}
+*{box-sizing:border-box}
+body{
+margin:0;
+font-family:Inter,Arial,sans-serif;
+background:var(--bg);
+color:var(--text);
+}
+header{
+height:76px;
+display:flex;
+align-items:center;
+padding:0 30px;
+gap:15px;
+background:#0c1422;
+border-bottom:1px solid var(--border);
+position:relative;
+z-index:600;
+}
+.logo{
+width:42px;
+height:42px;
+display:grid;
+place-items:center;
+border-radius:13px;
+background:#172b48;
+font-size:24px;
+}
+.brand h1{
+font-size:19px;
+margin:0;
+letter-spacing:.5px;
+}
+.brand p{
+font-size:11px;
+color:var(--muted);
+margin:4px 0 0;
+}
+.search{
+margin-left:auto;
+width:min(380px,40vw);
+background:#172235;
+border:1px solid var(--border);
+border-radius:12px;
+padding:13px 16px;
+color:white;
+font-size:14px;
+outline:none;
+}
+.search:focus{border-color:var(--blue)}
+main{
+display:grid;
+grid-template-columns:350px 1fr;
+height:calc(100vh - 76px);
+}
+.sidebar{
+background:var(--panel);
+border-right:1px solid var(--border);
+overflow-y:auto;
+}
+.intro{padding:25px 22px 18px}
+.eyebrow{
+font-size:10px;
+letter-spacing:2px;
+color:var(--blue);
+font-weight:bold;
+}
+.intro h2{
+font-size:25px;
+margin:10px 0;
+}
+.intro p{
+color:var(--muted);
+font-size:13px;
+line-height:1.6;
+}
+.stats{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px;
+padding:0 18px 18px;
+}
+.stat{
+background:var(--panel2);
+border:1px solid var(--border);
+border-radius:12px;
+padding:13px;
+}
+.stat strong{
+font-size:21px;
+display:block;
+}
+.stat span{
+color:var(--muted);
+font-size:11px;
+}
+.filters{padding:0 18px 15px}
+select{
+width:100%;
+padding:12px;
+background:#172235;
+border:1px solid var(--border);
+border-radius:10px;
+color:white;
+outline:none;
+}
+.list-title{
+padding:14px 20px;
+font-size:11px;
+color:var(--muted);
+letter-spacing:1px;
+border-top:1px solid var(--border);
+}
+#results{padding-bottom:25px}
+.country{
+display:flex;
+align-items:center;
+gap:13px;
+padding:12px 18px;
+cursor:pointer;
+border-left:3px solid transparent;
+transition:.2s;
+}
+.country:hover,.country.active{
+background:#18283d;
+border-left-color:var(--blue);
+}
+.country img{
+width:38px;
+height:26px;
+object-fit:cover;
+border-radius:4px;
+background:#26344a;
+}
+.country strong{font-size:13px}
+.country small{
+display:block;
+color:var(--muted);
+font-size:11px;
+margin-top:4px;
+}
+.map-area{position:relative;min-width:0}
+#map{width:100%;height:100%;background:#101827}
+.leaflet-container{background:#101827}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{
+background:#172235;
+color:white;
+}
+.leaflet-popup-content{font-size:13px}
+.leaflet-control-zoom a{
+background:#172235!important;
+color:white!important;
+border-color:#34435b!important;
+}
+.info{
+position:absolute;
+top:18px;
+right:18px;
+bottom:18px;
+width:380px;
+z-index:500;
+background:rgba(13,22,36,.97);
+border:1px solid var(--border);
+border-radius:18px;
+padding:22px;
+overflow-y:auto;
+display:none;
+box-shadow:0 15px 50px #0008;
+backdrop-filter:blur(15px);
+}
+.info.show{display:block}
+.close{
+float:right;
+background:#25334a;
+color:white;
+border:0;
+border-radius:9px;
+padding:9px 12px;
+cursor:pointer;
+}
+.country-hero{
+display:flex;
+align-items:center;
+gap:15px;
+margin:18px 0;
+}
+.country-hero img{
+width:75px;
+height:52px;
+object-fit:cover;
+border-radius:8px;
+border:1px solid var(--border);
+}
+.country-hero h2{
+font-size:21px;
+margin:0 0 6px;
+}
+.country-hero p{
+color:var(--muted);
+font-size:12px;
+margin:0;
+}
+.section{
+font-size:13px;
+font-weight:bold;
+letter-spacing:.6px;
+color:var(--blue);
+margin:24px 0 9px;
+}
+.detail{
+padding:12px 0;
+border-bottom:1px solid #243147;
+}
+.detail span{
+display:block;
+font-size:11px;
+color:var(--muted);
+margin-bottom:5px;
+}
+.detail b{
+font-size:13px;
+font-weight:500;
+line-height:1.6;
+overflow-wrap:anywhere;
+}
+.status{
+display:inline-block;
+font-size:10px;
+color:var(--green);
+background:#10352a;
+padding:5px 9px;
+border-radius:20px;
+}
+.note{
+font-size:11px;
+color:var(--muted);
+line-height:1.6;
+margin-top:18px;
+}
+.source{
+display:inline-block;
+color:var(--blue);
+font-size:12px;
+text-decoration:none;
+margin-top:10px;
+}
+.source:hover{text-decoration:underline}
+.empty{
+padding:25px 18px;
+color:var(--muted);
+font-size:13px;
+}
+#loading{
+position:absolute;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:#101827;
+border:1px solid var(--border);
+padding:18px 25px;
+border-radius:12px;
+z-index:400;
+font-size:13px;
+}
+@media(max-width:800px){
+header{padding:0 14px}
+main{grid-template-columns:1fr;grid-template-rows:43vh 57vh;height:auto}
+.sidebar{height:43vh}
+.map-area{height:57vh}
+.search{width:43vw}
+.info{
+top:10px;
+right:10px;
+bottom:10px;
+width:min(370px,calc(100% - 20px));
+}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo">🌍</div>
+<div class="brand">
+<h1>ATLAS</h1>
+<p>WORLD COUNTRY EXPLORER</p>
+</div>
+<input class="search" id="search" placeholder="⌕  Search any country...">
+</header>
+
+<main>
+<aside class="sidebar">
+<div class="intro">
+<div class="eyebrow">DISCOVER THE WORLD</div>
+<h2>Explore countries.</h2>
+<p>Discover geography, history, independence, governments and world leadership.</p>
+</div>
+
+<div class="stats">
+<div class="stat">
+<strong id="total">195</strong>
+<span>Countries</span>
+</div>
+<div class="stat">
+<strong>6</strong>
+<span>Continents</span>
+</div>
+</div>
+
+<div class="filters">
+<select id="continent">
+<option value="">All continents</option>
+<option value="Africa">Africa</option>
+<option value="Asia">Asia</option>
+<option value="Europe">Europe</option>
+<option value="Americas">Americas</option>
+<option value="Oceania">Oceania</option>
+</select>
+</div>
+
+<div class="list-title" id="listTitle">COUNTRIES</div>
+<div id="results"></div>
+</aside>
+
+<section class="map-area">
+<div id="map"></div>
+<div id="loading">Loading world map...</div>
+<div class="info" id="info"></div>
+</section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const COUNTRY_API="https://restcountries.com/v3.1/all?fields=name,cca2,cca3,region,subregion,latlng,flags,capital,unMember";
+
+const SPARQL="https://query.wikidata.org/sparql";
+
+const UN_URL="https://www.un.org/dgacm/en/content/protocol/hshgnfa";
+
+const historyData={
+"Pakistan":{
+ruler:"British Empire",
+date:"14 August 1947",
+method:"The Pakistan Movement campaigned for a separate Muslim-majority homeland. British India was partitioned in 1947,creating Pakistan."
+},
+"India":{
+ruler:"British Empire",
+date:"15 August 1947",
+method:"The Indian independence movement campaigned against British rule. British India was partitioned and India became independent."
+},
+"Bangladesh":{
+ruler:"Pakistan",
+date:"16 December 1971",
+method:"The Bangladesh Liberation War resulted in independence after the 1971 conflict."
+},
+"United States":{
+ruler:"Great Britain",
+date:"4 July 1776",
+method:"The Thirteen Colonies declared independence in 1776 and won the American Revolutionary War."
+},
+"Australia":{
+ruler:"British Empire",
+date:"Gradual process",
+method:"Australia became a federation in 1901 and gradually gained legislative and constitutional independence."
+}
+};
+
+const governanceData={
+"Pakistan":"Federal parliamentary republic",
+"India":"Federal parliamentary republic",
+"Bangladesh":"Parliamentary republic",
+"United States":"Federal presidential republic",
+"United Kingdom":"Constitutional monarchy with parliamentary government",
+"Canada":"Federal parliamentary democracy and constitutional monarchy",
+"Australia":"Federal parliamentary democracy and constitutional monarchy",
+"China":"One-party socialist republic",
+"Saudi Arabia":"Absolute monarchy",
+"Japan":"Constitutional monarchy with parliamentary government",
+"Germany":"Federal parliamentary republic",
+"France":"Semi-presidential republic",
+"Russia":"Federal semi-presidential republic",
+"Turkey":"Presidential republic",
+"Afghanistan":"Theocratic emirate",
+"North Korea":"One-party socialist state",
+"Iran":"Islamic republic",
+"Italy":"Parliamentary republic",
+"Brazil":"Federal presidential republic",
+"Mexico":"Federal presidential republic",
+"South Africa":"Parliamentary republic",
+"Switzerland":"Federal directorial republic",
+"Spain":"Parliamentary constitutional monarchy",
+"Norway":"Constitutional monarchy",
+"Sweden":"Constitutional monarchy",
+"Denmark":"Constitutional monarchy",
+"Netherlands":"Constitutional monarchy",
+"Belgium":"Federal parliamentary constitutional monarchy",
+"Thailand":"Constitutional monarchy",
+"Malaysia":"Federal parliamentary constitutional monarchy",
+"Singapore":"Parliamentary republic",
+"Indonesia":"Presidential republic",
+"Egypt":"Presidential republic",
+"Argentina":"Federal presidential republic",
+"Ukraine":"Semi-presidential republic",
+"Israel":"Parliamentary republic",
+"Iraq":"Federal parliamentary republic",
+"Ireland":"Parliamentary republic",
+"New Zealand":"Parliamentary democracy and constitutional monarchy"
+};
+
+let countries=[];
+let markers={};
+let activeCountry="";
+let requestNumber=0;
+
+const map=L.map("map",{zoomControl:true}).setView([20,0],2);
+
+L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",{
+attribution:'© OpenStreetMap © CARTO',
+subdomains:"abcd",
+maxZoom:20
+}).addTo(map);
+
+function safe(value){
+return String(value??"").replace(/[&<>"']/g,char=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[char]));
+}
+
+function flagURL(code){
+return code?
+"https://flagcdn.com/w160/"+code.toLowerCase()+".png":"";
+}
+
+function getRegion(region){
+return region==="Americas"?"Americas":region||"Other";
+}
+
+async function loadCountries(){
+try{
+const response=await fetch(COUNTRY_API);
+if(!response.ok)throw new Error("Country service unavailable");
+
+const data=await response.json();
+
+countries=data.filter(c=>
+c.unMember||c.cca3==="PSE"||c.cca3==="VAT"
+).map(c=>({
+name:c.name?.common||"Unknown",
+official:c.name?.official||"",
+code:c.cca2||"",
+continent:getRegion(c.region),
+subregion:c.subregion||"",
+capital:c.capital?.join(", ")||"Not listed",
+coords:Array.isArray(c.latlng)&&c.latlng.length>=2?
+{lat:Number(c.latlng[0]),lon:Number(c.latlng[1])}:null
+})).sort((a,b)=>a.name.localeCompare(b.name));
+
+countries.forEach(c=>{
+if(!c.coords)return;
+
+const marker=L.circleMarker([c.coords.lat,c.coords.lon],{
+radius:5,
+color:"#73b7ff",
+fillColor:"#3189ed",
+fillOpacity:.9,
+weight:1
+}).addTo(map);
+
+marker.bindPopup("<b>"+safe(c.name)+"</b>");
+marker.on("click",()=>showCountry(c.name,false));
+markers[c.name]=marker;
+});
+
+document.getElementById("loading").style.display="none";
+document.getElementById("total").textContent=countries.length;
+render();
+}catch(error){
+document.getElementById("loading").textContent="Could not load countries. Check your internet connection.";
+console.error(error);
+}
+}
+
+function render(){
+const query=document.getElementById("search").value.toLowerCase().trim();
+const region=document.getElementById("continent").value;
+
+const filtered=countries.filter(c=>
+c.name.toLowerCase().includes(query)&&
+(!region||c.continent===region)
+);
+
+const results=document.getElementById("results");
+results.innerHTML="";
+
+document.getElementById("listTitle").textContent=
+filtered.length+" COUNTRIES";
+
+if(!filtered.length){
+results.innerHTML='<div class="empty">No countries found.</div>';
+return;
+}
+
+filtered.forEach(c=>{
+const div=document.createElement("div");
+div.className="country"+(activeCountry===c.name?" active":"");
+
+div.innerHTML=`
+<img src="${flagURL(c.code)}" alt="${safe(c.name)} flag" loading="lazy">
+<div>
+<strong>${safe(c.name)}</strong>
+<small>${safe(c.continent)}</small>
+</div>
+`;
+
+div.onclick=()=>showCountry(c.name,true);
+results.appendChild(div);
+});
+}
+
+async function getWikidata(name){
+const searchURL="https://www.wikidata.org/w/api.php?"+
+new URLSearchParams({
+action:"wbsearchentities",
+search:name,
+language:"en",
+format:"json",
+origin:"*"
+});
+
+const searchResponse=await fetch(searchURL);
+if(!searchResponse.ok)throw new Error("Wikidata search failed");
+
+const searchData=await searchResponse.json();
+const result=(searchData.search||[]).find(x=>
+x.label.toLowerCase()===name.toLowerCase()
+);
+
+if(!result)return null;
+
+const id=result.id;
+
+const query=`
+SELECT ?governmentLabel ?headStateLabel ?headGovernmentLabel ?inception WHERE {
+VALUES ?country { wd:${id} }
+OPTIONAL {?country wdt:P122 ?government.}
+OPTIONAL {?country wdt:P35 ?headState.}
+OPTIONAL {?country wdt:P6 ?headGovernment.}
+OPTIONAL {?country wdt:P571 ?inception.}
+SERVICE wikibase:label {
+bd:serviceParam wikibase:language "en".
+}
+}
+LIMIT 1
+`;
+
+const url=SPARQL+"?"+new URLSearchParams({
+query:query,
+format:"json"
+});
+
+const response=await fetch(url,{
+headers:{"Accept":"application/sparql-results+json"}
+});
+
+if(!response.ok)throw new Error("Wikidata unavailable");
+
+const data=await response.json();
+const row=data.results.bindings[0];
+
+if(!row)return {url:"https://www.wikidata.org/wiki/"+id};
+
+return {
+government:row.governmentLabel?.value||"",
+headState:row.headStateLabel?.value||"",
+headGovernment:row.headGovernmentLabel?.value||"",
+inception:row.inception?.value||"",
+url:"https://www.wikidata.org/wiki/"+id
+};
+}
+
+function detail(label,value){
+return `<div class="detail"><span>${label}</span><b>${value}</b></div>`;
+}
+
+async function showCountry(name,zoom){
+const c=countries.find(x=>x.name===name);
+if(!c)return;
+
+activeCountry=name;
+render();
+
+const thisRequest=++requestNumber;
+const h=historyData[name];
+const info=document.getElementById("info");
+
+const flag=flagURL(c.code);
+
+info.innerHTML=`
+<button class="close" id="close">✕</button>
+<div class="country-hero">
+<img src="${flag}" alt="${safe(name)} flag">
+<div>
+<h2>${safe(name)}</h2>
+<p>${safe(c.official)}</p>
+</div>
+</div>
+<span class="status">COUNTRY PROFILE</span>
+
+<div class="section">🌍 GEOGRAPHY</div>
+${detail("Continent",safe(c.continent))}
+${detail("Region",safe(c.subregion||"Not available"))}
+${detail("Capital",safe(c.capital))}
+${detail("Latitude",c.coords?c.coords.lat.toFixed(4):"Not available")}
+${detail("Longitude",c.coords?c.coords.lon.toFixed(4):"Not available")}
+
+<div class="section">📜 HISTORY</div>
+${detail("Formation date",'<span id="formation">Loading...</span>')}
+${detail("Independence date",safe(h?.date||"Historical research required"))}
+${detail("Previous ruling power",safe(h?.ruler||"Historical research required"))}
+${detail("How independence happened",safe(h?.method||"Historical research required"))}
+
+<div class="section">⚖️ GOVERNANCE</div>
+${detail("Government system",'<span id="governance">'+safe(governanceData[name]||"Checking online...")+'</span>')}
+
+<div class="section">🏛️ CURRENT LEADERS</div>
+${detail("President / Head of State",'<span id="headState">Loading...</span>')}
+${detail("Prime Minister / Head of Government",'<span id="headGovernment">Loading...</span>')}
+
+<div class="note">
+Historical records are incomplete for some countries. Wikidata leadership records may be missing or outdated. Check official government sources before relying on current officeholders.
+</div>
+
+<a class="source" href="${UN_URL}" target="_blank" rel="noopener">Official UN leadership directory ↗</a>
+`;
+
+info.classList.add("show");
+
+document.getElementById("close").onclick=()=>{
+info.classList.remove("show");
+activeCountry="";
+render();
+};
+
+if(zoom&&c.coords){
+map.flyTo([c.coords.lat,c.coords.lon],5);
+markers[name]?.openPopup();
+}
+
+try{
+const data=await getWikidata(name);
+if(thisRequest!==requestNumber)return;
+
+const state=document.getElementById("headState");
+const government=document.getElementById("headGovernment");
+const formation=document.getElementById("formation");
+const type=document.getElementById("governance");
+
+if(!state)return;
+
+state.textContent=data?.headState||"Not available in Wikidata";
+government.textContent=data?.headGovernment||"Not available in Wikidata";
+
+if(data?.inception){
+formation.textContent=new Date(data.inception).toLocaleDateString("en-GB",{
+year:"numeric",month:"long",day:"numeric"
+});
+}else{
+formation.textContent="Not available";
+}
+
+if(!governanceData[name]&&data?.government){
+type.textContent=data.government;
+}
+
+if(data?.url){
+const link=document.createElement("a");
+link.className="source";
+link.href=data.url;
+link.target="_blank";
+link.rel="noopener";
+link.textContent="View Wikidata record ↗";
+info.appendChild(link);
+}
+}catch(error){
+if(thisRequest!==requestNumber)return;
+const state=document.getElementById("headState");
+const government=document.getElementById("headGovernment");
+const formation=document.getElementById("formation");
+if(state)state.textContent="Online data unavailable";
+if(government)government.textContent="Online data unavailable";
+if(formation)formation.textContent="Online data unavailable";
+console.error(error);
+}
+}
+
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("continent").addEventListener("change",render);
+
+loadCountries();
+
+</script>
+</body>
+</html>
