@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>World Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#080d18;--panel:#111c2e;--card:#1a2940;--line:#263449;--text:#f1f5f9;--muted:#94a3b8;--accent:#60a5fa;--btn:#2563eb}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{position:sticky;top:0;z-index:1000;padding:14px 5%;background:rgba(16,24,39,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px}
+.logo{font-size:22px;font-weight:800;color:var(--accent);letter-spacing:.5px;white-space:nowrap}
+.logo span{color:#fff}
+nav{display:flex;gap:18px;overflow-x:auto}
+nav a{color:#cbd5e1;text-decoration:none;white-space:nowrap}
+nav a:hover{color:#fff}
+.hero{padding:40px 5% 16px}
+.hero h1{font-size:clamp(28px,5vw,44px);margin-bottom:8px}
+.hero p{color:var(--muted)}
+.search{display:flex;gap:10px;max-width:700px;margin-top:20px;flex-wrap:wrap}
+.search input{flex:1;min-width:200px;padding:14px;border-radius:8px;border:1px solid #334155;background:#172235;color:#fff;font-size:15px}
+.btn{background:var(--btn);border:0;border-radius:8px;color:#fff;padding:12px 20px;cursor:pointer;font-size:15px}
+.btn:hover{background:#1d4ed8}
+.btn.alt{background:var(--card);border:1px solid #334155}
+.btn.alt:hover{background:#223555}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:20px 5%}
+.stat{background:var(--panel);padding:18px;border:1px solid var(--line);border-radius:10px}
+.stat h2{color:var(--accent);font-size:26px}
+.stat p{color:var(--muted);font-size:14px}
+.main{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;padding:10px 5% 30px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.panel-title{padding:16px 18px;border-bottom:1px solid var(--line);font-weight:700}
+#map{height:620px;background:#0b1424}
+.details{padding:22px;max-height:620px;overflow-y:auto}
+.empty{min-height:480px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:20px}
+.empty h2{color:var(--text);margin-bottom:6px}
+.country-header{display:flex;gap:15px;align-items:center;margin-bottom:10px}
+.flag{width:85px;height:58px;object-fit:cover;border-radius:5px;border:1px solid var(--line)}
+.country-header p{color:var(--muted);font-size:14px}
+.section{margin-top:22px}
+.section h3{color:var(--accent);margin-bottom:10px;font-size:16px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.info{background:var(--card);padding:12px;border-radius:8px;overflow-wrap:anywhere}
+.info small{display:block;color:var(--muted);margin-bottom:4px}
+.info strong{font-size:14px}
+.history{font-size:14px;line-height:1.7;color:#cbd5e1;overflow-wrap:anywhere}
+.history p{margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 12px;border:1px solid #334155;background:var(--card);color:#fff;border-radius:999px;cursor:pointer;font-size:13px}
+.chip:hover{border-color:var(--accent)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px}
+.skeleton{color:var(--muted)}
+.leaflet-container{font-family:inherit}
+footer{text-align:center;padding:25px;color:#64748b;border-top:1px solid var(--line)}
+@media(max-width:900px){.main{grid-template-columns:1fr}#map{height:430px}.details{max-height:none}.empty{min-height:260px}}
+@media(max-width:550px){.stats{grid-template-columns:1fr}.logo{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">WORLD<span> EXPLORER</span></div>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#map-section">Map</a>
+    <a href="#information">Information</a>
+  </nav>
+</header>
+
+<section class="hero" id="home">
+  <h1>Explore the world</h1>
+  <p>Look up any country: geography, people, history and government.</p>
+  <div class="search">
+    <input id="searchInput" placeholder="Search a country (name or code)..." list="countryList" autocomplete="off" aria-label="Search a country">
+    <datalist id="countryList"></datalist>
+    <button class="btn" id="searchBtn">Search</button>
+    <button class="btn alt" id="randomBtn">Random country</button>
+  </div>
+</section>
+
+<div class="stats">
+  <div class="stat"><h2 id="statCountries">...</h2><p>Countries loaded</p></div>
+  <div class="stat"><h2>7</h2><p>Continents</p></div>
+  <div class="stat"><h2 id="statPop">...</h2><p>People on Earth (approx.)</p></div>
+</div>
+
+<main class="main" id="map-section">
+  <section class="panel">
+    <div class="panel-title">Interactive world map</div>
+    <div id="map"></div>
+  </section>
+
+  <section class="panel" id="information">
+    <div class="panel-title">Country information</div>
+    <div class="details" id="details">
+      <div class="empty"><div><h2>Loading country data...</h2></div></div>
+    </div>
+  </section>
+</main>
+
+<footer>World Explorer | Data: REST Countries, Wikipedia, Wikidata, Natural Earth, OpenStreetMap</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map = L.map('map',{worldCopyJump:true,minZoom:2}).setView([20,10],2);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+  attribution:'&copy; OpenStreetMap contributors &copy; CARTO',subdomains:'abcd',maxZoom:19
+}).addTo(map);
+
+let countries=[], byCode={}, layers={}, selectedLayer=null, reqId=0;
+const details=document.getElementById('details');
+const input=document.getElementById('searchInput');
+
+const BASE_STYLE={color:'#475569',weight:.8,fillColor:'#263d5c',fillOpacity:.55};
+const HOVER_STYLE={color:'#60a5fa',weight:1.5,fillOpacity:.8};
+const SELECT_STYLE={color:'#60a5fa',weight:2,fillColor:'#2563eb',fillOpacity:.85};
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+const fmt=n=>Number(n||0).toLocaleString();
+
+/* ---------- match map polygons to country records ---------- */
+const ALIASES={unitedstatesofamerica:'USA',democraticrepublicofthecongo:'COD',republicofthecongo:'COG',
+  southkorea:'KOR',northkorea:'PRK',ivorycoast:'CIV',czechia:'CZE',swaziland:'SWZ',eswatini:'SWZ',
+  kosovo:'XKX',republicofserbia:'SRB',northmacedonia:'MKD',thebahamas:'BHS',guineabissau:'GNB',
+  eastTimor:'TLS',timorleste:'TLS',unitedrepublicoftanzania:'TZA'};
+
+function matchCountry(f){
+  const p=f.properties||{};
+  for(const code of [p.ISO_A3,p.ISO_A3_EH,p.ADM0_A3]){
+    if(code && code!=='-99' && byCode[code]) return byCode[code];
+  }
+  const names=[p.ADMIN,p.NAME,p.NAME_EN,p.NAME_LONG,p.FORMAL_EN].filter(Boolean).map(norm);
+  for(const n of names){
+    if(ALIASES[n] && byCode[ALIASES[n]]) return byCode[ALIASES[n]];
+    const c=countries.find(c=>norm(c.name.common)===n||norm(c.name.official)===n);
+    if(c) return c;
+  }
+  return null;
+}
+
+/* ---------- load data ---------- */
+async function fetchJSON(url,ms=10000){
+  let t;
+  const timeout=new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error('Request timed out')),ms);});
+  try{
+    const r=await Promise.race([fetch(url),timeout]);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return await Promise.race([r.json(),timeout]);
+  }finally{clearTimeout(t);}
+}
+async function firstJSON(urls){
+  let last;
+  for(const u of urls){
+    try{ return await fetchJSON(u,20000); }catch(e){ last=e; console.warn('Failed:',u,e); }
+  }
+  throw new Error('Map boundaries could not be loaded ('+(last?.message||'network error')+').');
+}
+async function loadRestCountries(){
+  const base='https://restcountries.com/v3.1/all?fields=';
+  const [a,b]=await Promise.all([
+    fetchJSON(base+'name,cca2,cca3,capital,region,subregion,population,area,latlng,flags'),
+    fetchJSON(base+'cca3,languages,currencies,independent,timezones,borders')
+  ]);
+  const extra=Object.fromEntries(b.map(x=>[x.cca3,x]));
+  return a.map(c=>({...c,...extra[c.cca3]}));
+}
+// Backup with full details (capital, currency, area, borders...) + population from the map file
+async function loadBackupCountries(geo){
+  const list=await firstJSON([
+    'https://cdn.jsdelivr.net/gh/mledoze/countries@master/dist/countries.json',
+    'https://raw.githubusercontent.com/mledoze/countries/master/dist/countries.json'
+  ]);
+  const pop={};
+  for(const f of geo.features){
+    const p=f.properties||{};
+    [p.ISO_A3,p.ISO_A3_EH,p.ADM0_A3].forEach(code=>{ if(code&&code!=='-99'&&!pop[code]) pop[code]=p.POP_EST; });
+  }
+  return list.map(c=>({
+    name:c.name,
+    cca2:c.cca2,cca3:c.cca3,
+    capital:c.capital,
+    region:c.region,subregion:c.subregion,
+    area:c.area,latlng:c.latlng,borders:c.borders,
+    languages:c.languages,currencies:c.currencies,
+    independent:c.independent,
+    timezones:c.timezones,
+    population:pop[c.cca3]||0,
+    flags:{png:`https://flagcdn.com/w160/${String(c.cca2).toLowerCase()}.png`}
+  }));
+}
+// Last resort: build basic country records from the map file itself
+function countriesFromGeo(geo){
+  const seen={},out=[];
+  for(const f of geo.features){
+    const p=f.properties||{};
+    const code=[p.ISO_A3,p.ISO_A3_EH,p.ADM0_A3].find(x=>x&&x!=='-99');
+    if(!code||seen[code]) continue;
+    seen[code]=1;
+    const a2=[p.ISO_A2,p.ISO_A2_EH].find(x=>x&&x!=='-99')||'';
+    out.push({
+      name:{common:p.NAME_EN||p.NAME,official:p.FORMAL_EN||p.NAME_LONG||p.NAME},
+      cca2:a2,cca3:code,region:p.CONTINENT,subregion:p.SUBREGION,
+      population:p.POP_EST,flags:a2?{png:`https://flagcdn.com/w160/${a2.toLowerCase()}.png`}:{}
+    });
+  }
+  return out;
+}
+async function load(){
+  try{
+    const geo=await firstJSON([
+      'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_110m_admin_0_countries.geojson',
+      'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson'
+    ]);
+    try{
+      countries=await loadRestCountries();
+    }catch(err){
+      console.warn('REST Countries failed, trying backup source:',err);
+      try{
+        countries=await loadBackupCountries(geo);
+      }catch(err2){
+        console.warn('Backup failed, using basic map data:',err2);
+        countries=countriesFromGeo(geo);
+      }
+    }
+    countries.sort((x,y)=>x.name.common.localeCompare(y.name.common));
+    countries.forEach(c=>byCode[c.cca3]=c);
+
+    document.getElementById('countryList').innerHTML=countries.map(c=>`<option value="${esc(c.name.common)}"></option>`).join('');
+    document.getElementById('statCountries').textContent=countries.length;
+    document.getElementById('statPop').textContent=(countries.reduce((s,c)=>s+(c.population||0),0)/1e9).toFixed(1)+' billion';
+
+    L.geoJSON(geo,{
+      style:()=>BASE_STYLE,
+      onEachFeature:(f,layer)=>{
+        const c=matchCountry(f);
+        if(!c) return;
+        (layers[c.cca3]=layers[c.cca3]||[]).push(layer);
+        layer.bindTooltip(c.name.common,{sticky:true});
+        layer.on({
+          mouseover:()=>{ if(selectedLayer!==layer) layer.setStyle(HOVER_STYLE); },
+          mouseout:()=>{ if(selectedLayer!==layer) layer.setStyle(BASE_STYLE); },
+          click:()=>selectCountry(c)
+        });
+      }
+    }).addTo(map);
+
+    // Small countries missing from the 110m map get a clickable dot
+    countries.forEach(c=>{
+      if(layers[c.cca3]||!c.latlng||c.latlng.length<2) return;
+      const m=L.circleMarker(c.latlng,{radius:5,color:'#60a5fa',weight:1.5,fillColor:'#2563eb',fillOpacity:.9}).addTo(map);
+      m.bindTooltip(c.name.common,{sticky:true});
+      m.on('click',()=>selectCountry(c));
+      layers[c.cca3]=[m];
+    });
+
+    details.innerHTML='<div class="empty"><div><h2>Select a country</h2><p>Click the map, or search by name.</p></div></div>';
+  }catch(e){
+    console.error(e);
+    details.innerHTML=`<div class="empty"><div><h2>Loading failed</h2><p>${esc(e.message)}</p><p>Check your connection and refresh.</p></div></div>`;
+  }
+}
+
+/* ---------- search ---------- */
+function findCountry(raw){
+  const q=norm(raw);
+  if(!q) return null;
+  return countries.find(c=>norm(c.name.common)===q||norm(c.name.official)===q||norm(c.cca2)===q||norm(c.cca3)===q)
+      || countries.find(c=>norm(c.name.common).startsWith(q))
+      || (q.length>2 && countries.find(c=>norm(c.name.common).includes(q)||norm(c.name.official).includes(q)));
+}
+function searchCountry(){
+  const c=findCountry(input.value);
+  if(c) selectCountry(c);
+  else details.innerHTML=`<div class="empty"><div><h2>No match</h2><p>We couldn't find "${esc(input.value)}". Try the full country name or its 2-letter code.</p></div></div>`;
+}
+document.getElementById('searchBtn').onclick=searchCountry;
+document.getElementById('randomBtn').onclick=()=>{ if(countries.length) selectCountry(countries[Math.floor(Math.random()*countries.length)]); };
+input.addEventListener('keydown',e=>{ if(e.key==='Enter') searchCountry(); });
+
+/* ---------- select ---------- */
+function selectCountry(c){
+  const id=++reqId;
+  input.value=c.name.common;
+
+  if(selectedLayer&&selectedLayer.setStyle) selectedLayer.setStyle(BASE_STYLE);
+  const group=layers[c.cca3]||[];
+  selectedLayer=group[0]||null;
+  group.forEach(l=>l.setStyle&&l.setStyle(SELECT_STYLE));
+  if(group.length){
+    const bounds=L.featureGroup(group).getBounds();
+    if(group[0].getBounds) map.fitBounds(bounds,{padding:[30,30],maxZoom:5});
+    else map.setView(c.latlng,5);
+  }else if(c.latlng) map.setView(c.latlng,4);
+
+  const capital=c.capital?.join(', ')||'Unavailable';
+  const languages=c.languages?Object.values(c.languages).join(', '):'Unavailable';
+  const currency=c.currencies?Object.values(c.currencies).map(x=>x.name+(x.symbol?` (${x.symbol})`:'')).join(', '):'Unavailable';
+  const flag=c.flags?.svg||c.flags?.png||'';
+  const borders=(c.borders||[]).map(b=>byCode[b]).filter(Boolean);
+
+  details.innerHTML=`
+    <div class="country-header">
+      <img class="flag" src="${esc(flag)}" alt="Flag of ${esc(c.name.common)}">
+      <div><h2>${esc(c.name.common)}</h2><p>${esc(c.name.official)}</p></div>
+    </div>
+
+    <div class="section">
+      <h3>General information</h3>
+      <div class="info-grid">
+        <div class="info"><small>Capital</small><strong>${esc(capital)}</strong></div>
+        <div class="info"><small>Region</small><strong>${esc(c.region||'Unavailable')}</strong></div>
+        <div class="info"><small>Subregion</small><strong>${esc(c.subregion||'Unavailable')}</strong></div>
+        <div class="info"><small>Population</small><strong>${fmt(c.population)}</strong></div>
+        <div class="info"><small>Area</small><strong>${fmt(c.area)} km²</strong></div>
+        <div class="info"><small>Density</small><strong>${c.area?fmt(Math.round(c.population/c.area)):'Unavailable'} /km²</strong></div>
+        <div class="info"><small>Independent</small><strong>${c.independent?'Yes':'No / unavailable'}</strong></div>
+        <div class="info"><small>Coordinates</small><strong>${esc(c.latlng?.join(', ')||'Unavailable')}</strong></div>
+        <div class="info"><small>Languages</small><strong>${esc(languages)}</strong></div>
+        <div class="info"><small>Currencies</small><strong>${esc(currency)}</strong></div>
+        <div class="info" style="grid-column:1/-1"><small>Time zones</small><strong>${esc(c.timezones?.join(', ')||'Unavailable')}</strong></div>
+      </div>
+    </div>
+
+    ${borders.length?`<div class="section"><h3>Neighbours</h3><div class="chips">${
+      borders.map(b=>`<button class="chip" data-code="${esc(b.cca3)}">${esc(b.name.common)}</button>`).join('')
+    }</div></div>`:''}
+
+    <div class="section"><h3>History</h3><div class="history skeleton" id="history">Loading history...</div></div>
+    <div class="section"><h3>Government & leadership</h3><div class="history skeleton" id="government">Loading government information...</div></div>
+
+    <div class="section">
+      <h3>Explore further</h3>
+      <div class="buttons">
+        <a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="${wikiURL(c)}">Wikipedia</a>
+        <a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.name.common)}">Google Maps</a>
+        <a class="btn alt" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.cia.gov/the-world-factbook/search/?q=${encodeURIComponent(c.name.common)}">World Factbook</a>
+      </div>
+    </div>`;
+
+  details.querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>selectCountry(byCode[ch.dataset.code]));
+  details.scrollTop=0;
+  loadHistory(c,id);
+  loadGovernment(c,id);
+
+  // Only scroll on mobile, where the panel sits below the map
+  if(window.innerWidth<=900) document.getElementById('information').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function wikiURL(c){
+  return 'https://en.wikipedia.org/wiki/'+encodeURIComponent(c.name.common.replace(/ /g,'_'));
+}
+
+/* ---------- Wikipedia summary ---------- */
+async function wikiSummary(title){
+  const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(title.replace(/ /g,'_')));
+  if(!r.ok) throw new Error('wiki');
+  return r.json();
+}
+async function loadHistory(c,id){
+  const box=document.getElementById('history');
+  try{
+    let data=await wikiSummary(c.name.common);
+    if(data.type==='disambiguation') data=await wikiSummary(c.name.common+' (country)');
+    if(id!==reqId) return;
+    box.classList.remove('skeleton');
+    box.innerHTML=`${esc(data.extract||'No summary available.')}<br><br><a href="${esc(data.content_urls?.desktop?.page||wikiURL(c))}" target="_blank" rel="noopener">Read more on Wikipedia</a>`;
+  }catch{
+    if(id!==reqId) return;
+    box.classList.remove('skeleton');
+    box.innerHTML=`Couldn't load the summary. <a href="${wikiURL(c)}" target="_blank" rel="noopener">Read on Wikipedia</a>`;
+  }
+}
+
+/* ---------- Wikidata (looked up by ISO code, not by name) ---------- */
+async function loadGovernment(c,id){
+  const box=document.getElementById('government');
+  try{
+    const query=`
+SELECT ?item ?inception ?governmentLabel ?headLabel ?leaderLabel WHERE {
+  ?item wdt:P298 "${c.cca3}".
+  OPTIONAL {?item wdt:P571 ?inception.}
+  OPTIONAL {?item wdt:P122 ?government.}
+  OPTIONAL {?item wdt:P35 ?head.}
+  OPTIONAL {?item wdt:P6 ?leader.}
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+} LIMIT 1`;
+    const r=await fetch('https://query.wikidata.org/sparql?query='+encodeURIComponent(query),{headers:{Accept:'application/sparql-results+json'}});
+    if(!r.ok) throw new Error('sparql');
+    const row=(await r.json()).results.bindings[0];
+    if(!row) throw new Error('empty');
+    if(id!==reqId) return;
+    const year=row.inception?new Date(row.inception.value).getUTCFullYear():null;
+    const val=k=>esc(row[k]?.value||'Unavailable');
+    box.classList.remove('skeleton');
+    box.innerHTML=`
+      <p><b>Founded / inception:</b> ${year&&!isNaN(year)?year:'Unavailable'}</p>
+      <p><b>Government system:</b> ${val('governmentLabel')}</p>
+      <p><b>Head of state:</b> ${val('headLabel')}</p>
+      <p><b>Head of government:</b> ${val('leaderLabel')}</p>
+      <p style="margin-top:10px;color:var(--muted)">Wikidata may be incomplete or out of date.</p>
+      <a href="${esc(row.item.value.replace('http://','https://'))}" target="_blank" rel="noopener">Source record</a>`;
+  }catch{
+    if(id!==reqId) return;
+    box.classList.remove('skeleton');
+    box.innerHTML=`Couldn't load government records. <a href="${wikiURL(c)}" target="_blank" rel="noopener">See Wikipedia</a>`;
+  }
+}
+
+load();
+</script>
+</body>
+</html>
